@@ -198,6 +198,7 @@
   @keyframes fadein{from{opacity:0; transform:translateX(-50%) translateY(8px);} to{opacity:1; transform:translateX(-50%) translateY(0);}}
   [hidden]{display:none !important;}
 </style>
+<script>window.EMBEDDED_TOPIC="dcgw12vckdf6";window.EMBEDDED_MENU="55Wq6IyE54KS6JuLfue0oOiPnH5-fn5-fOe6oueDp-iCiX7ojaToj5x-fn5-fnzntKvoj5zom4voirHmsaR-5rGk5765fn5-fn585Y-v5LmQ6bih57-FfuiNpOiPnH5-fn5-fOWPjOakkum4oeiFv-iCiX7ojaToj5x-fn5-fnzpurvlqYbosYbohZB-6I2k6I-cfn5-fn586JGx54On5aSn5o6SfuiNpOiPnH5-fn5-fOiCieayq-avm-ixhn7ojaToj5x-fn5-fnzpuKHom4vosYbohZB-6I2k6I-cfn5-fn586IqL5aS06JK45o6S6aqofuiNpOiPnH5-fn5-fOeOieexs-WxseiNr-aOkumqqOaxpH7msaTnvrl-fn5-fnzoiovlhL_puKF-6I2k6I-cfn5-fn585Yac5a625LiA56KX6aaZfuiNpOiPnH5-fn5-fOiLueaenOeClueMquaOkn7ojaToj5x-fn5-fnzpnZLmpJLlnJ_osYbniYfngpLogol-6I2k6I-cfn5-fn5854KS56m65b-D6I-cfue0oOiPnH5-fn5-fOS4iua1t-mdkueCkummmeiPh37ntKDoj5x-fn5-fnzlj6PomJHngpLpuKHohb_ogol-6I2k6I-cfn5-fn5857OW6YaL5o6S6aqofuiNpOiPnH5-fn5-fOeZvummmeaenOmFuOaxpOeJm-iCiX7msaTnvrl-fn5-fnzlkpbllrHpuKHogonppa1-5Li76aOffn5-fn586buE55Oc5YeJ5ouM54mb6IKJfuiNpOiPnH5-fn5-fOakkum6u-m4oX7ojaToj5x-fn5-fnzphbjovqPlnJ_osYbkuJ1-57Sg6I-cfn5-fn5854KS5YyF6I-cfue0oOiPnH5-fn5-fOiKseiPnOeCkuS6lOiKseiCiX7ojaToj5x-fn5-fnzogonmnKvojITlrZB-6I2k6I-cfn5-fn585rC054Wu6IKJ54mHfuaxpOe-uX5-fn5-fOeUnOixhueCkuiCiX7ojaToj5x-fn5-fnzlsI_ngpLniZvogol-6I2k6I-cfn5-fn586YW46I-c6bG8fuaxpOe-uX5-fn5-fOWHiemdon7pnaLpo59-fn5-fnzlnJ_osYbngpbojITlrZB-57Sg6I-cfn5-fn5856m36ay85ouM6aWtfuS4u-mjn35-fn5-fOe6ouS4ieWJgX7ojaToj5x-fn5-fnzljaTogonppa1-5Li76aOffn5-fn5854KS5Lid55Ocfue0oOiPnH5-fn5-fOawtOiSuOibi37ojaToj5x-fn5-fnznlarojITngpLnk6Dnk5x-57Sg6I-cfn5-fn585Y2X55Oc5Zyf6LGG55Wq6IyE54SW6aWtfuS4u-mjn35-fn5-fOeVquiMhOa7keiCiX7msaTnvrl-fn5-fnzokJ3ljZzmu5Hogol-5rGk5765fn5-fn586aaZ6L6j54KS6Jm-fuiNpOiPnH5-fn5-fOmxvOmmmeiCieS4nX7ojaToj5x-fn5-fnzngpLnuqLolq_lj7Z-57Sg6I-cfn5-fn585Y2X55Oc546J57Gz54mb6IKJ5rGkfuaxpOe-uX5-fn5-fOeCkueUn-iPnH7ntKDoj5x-fn5-fnzpppnlubLoirnoj5zngpLogol-6I2k6I-cfn5-fn586Iyt55m96IKJ5LidfuiNpOiPnH5-fn5-fOixhuinkueCkuiCieacq37ojaToj5x-fn5-fnzngpLlhqznk5x-57Sg6I-cfn5-fn5854KS6KW_6JGr6Iqmfue0oOiPnH5-fn5-fOixjOadgumdon7pnaLpo59-fn5-fnznlarojITpuKHom4vpnaJ-6Z2i6aOffn5-fn4";</script>
 </head>
 <body>
 
@@ -416,6 +417,7 @@ let orders = load('cc_orders', []);
 let cfg = Object.assign({ family: '我家', base: '', topic: '', realtime: true, myName: '' }, load('cc_cfg', {}));
 let cart = load('cc_cart', {});            // 菜名 -> 数量
 let pubHash = load('cc_pubhash', '');      // 已同步到频道的菜单版本
+let menuTs = load('cc_mts', 0);            // 本地菜单最后修改时间（用于防止旧数据覆盖新改动）
 let lastMsgId = load('cc_lastmsg', '');    // 已处理到的最新频道消息
 let rtState = '';
 let curTag = '全部';
@@ -451,6 +453,7 @@ function applyMenu(list, fromRemote) {
 let pubTimer = null;
 function menuChanged() {
   saveMenu();
+  menuTs = Date.now(); store('cc_mts', menuTs);
   pubHash = ''; // 本地有改动，待重新同步
   clearTimeout(pubTimer);
   pubTimer = setTimeout(() => publishMenu(false), 1200);
@@ -460,7 +463,8 @@ function publishMenu(force) {
   const d = menuCompact(), h = menuHash(d);
   if (!force && h === pubHash) return;
   if (d.length > 3500) { toast('菜品较多，超出实时同步上限，请重新生成链接分享'); return; }
-  fetch('https://ntfy.sh/' + cfg.topic, { method: 'POST', body: JSON.stringify({ __app: 'dc-menu', h: h, d: d }) })
+  const ts = menuTs || (menuTs = Date.now(), store('cc_mts', menuTs), menuTs);
+  fetch('https://ntfy.sh/' + cfg.topic, { method: 'POST', body: JSON.stringify({ __app: 'dc-menu', h: h, d: d, ts: ts }) })
     .then(r => { if (r.ok) { pubHash = h; store('cc_pubhash', h); } else if (!force) toast('菜单同步失败，稍后会自动重试'); })
     .catch(() => {});
 }
@@ -478,7 +482,7 @@ function fetchCatchup(silent) {
         if (!m || typeof m.message !== 'string') return;
         let b; try { b = JSON.parse(m.message); } catch (e) { return; }
         if (b && b.__app === 'dc-menu' && typeof b.d === 'string') {
-          if (!latestMenu || (m.time || 0) >= latestMenu.time) latestMenu = { time: m.time || 0, h: b.h, d: b.d };
+          if (!latestMenu || (m.time || 0) >= latestMenu.time) latestMenu = { time: m.time || 0, h: b.h, d: b.d, ts: b.ts || 0 };
         } else if (b && b.__app === 'dc' && b.items) {
           const before = orders.length;
           receiveOrder({ id: b.id, from: b.from || '家人', ts: b.ts || Date.now(), note: b.note || '', items: b.items.map(i => ({ name: i[0], count: i[1] })) }, 'catchup');
@@ -486,8 +490,15 @@ function fetchCatchup(silent) {
         }
       });
       if (latestMenu) {
-        if (latestMenu.d !== menuCompact()) applyMenu(parseMenuCompact(latestMenu.d), !silent);
-        else { pubHash = menuHash(latestMenu.d); store('cc_pubhash', pubHash); }
+        if (latestMenu.d !== menuCompact()) {
+          // 只接受比本地更新的版本，防止旧菜单把本地的改动覆盖掉
+          if (!menuTs || (latestMenu.ts && latestMenu.ts > menuTs)) {
+            menuTs = latestMenu.ts || Date.now(); store('cc_mts', menuTs);
+            applyMenu(parseMenuCompact(latestMenu.d), !silent);
+          } else if (!silent) {
+            toast('频道里有旧版本的菜单，已忽略（以本地为准）');
+          }
+        } else { pubHash = menuHash(latestMenu.d); store('cc_pubhash', pubHash); }
       }
       if (added && !silent) toast('已补收 ' + added + ' 条点菜');
       if (latestMenu && latestMenu.h !== pubHash) publishMenu(true); // 保活/补发
@@ -508,7 +519,11 @@ function connectRealtime() {
       if (!m || typeof m.message !== 'string') return;
       let b; try { b = JSON.parse(m.message); } catch (e) { return; }
       if (b && b.__app === 'dc-menu' && typeof b.d === 'string') {
-        if (b.h !== menuHash()) applyMenu(parseMenuCompact(b.d), true);
+        // 只接受比本地更新的菜单版本，避免旧消息覆盖本地的改动
+        if (b.h !== menuHash() && (!menuTs || (b.ts && b.ts > menuTs))) {
+          menuTs = b.ts || Date.now(); store('cc_mts', menuTs);
+          applyMenu(parseMenuCompact(b.d), true);
+        }
       } else if (b && b.__app === 'dc' && b.items) {
         receiveOrder({ id: b.id, from: b.from || '家人', ts: b.ts || Date.now(), note: b.note || '', items: b.items.map(i => ({ name: i[0], count: i[1] })) }, false);
       }
@@ -562,8 +577,11 @@ function handleHash() {
     try {
       const incoming = parseMenuCompact(dec64(kv.m));
       if (incoming.length) {
-        applyMenu(incoming, false);
-        toast('已同步菜单，共 ' + incoming.length + ' 道菜');
+        // 链接里的菜单只是"新设备首屏兜底"：本地已有菜单时不覆盖，避免旧链接把新改动盖掉
+        if (!dishes.length || window.__forceLinkMenu) {
+          applyMenu(incoming, false);
+          toast('已加载菜单，共 ' + incoming.length + ' 道菜');
+        }
         acted = true;
       }
     } catch (e) { toast('菜单链接无效'); }
@@ -1133,9 +1151,15 @@ function quickAdd() {
 }
 function init() {
   bind();
-  // 群文件版内置频道号/菜单：没有链接可带参数，直接用内置值
+  // 群文件版/内置快照兜底：没有链接参数、本地也没菜单时，用页面内置的菜单
   if (!cfg.topic && window.EMBEDDED_TOPIC) { cfg.topic = window.EMBEDDED_TOPIC; saveCfg(); }
-  if (!dishes.length && window.EMBEDDED_MENU) { try { dishes = parseMenuCompact(dec64(window.EMBEDDED_MENU)); saveMenu(); } catch (e) {} }
+  if (!dishes.length && window.EMBEDDED_MENU) {
+    try {
+      dishes = parseMenuCompact(dec64(window.EMBEDDED_MENU));
+      saveMenu();
+      if (!menuTs) { menuTs = Date.now() - 1000; store('cc_mts', menuTs); }
+    } catch (e) {}
+  }
   handleHash();
   renderTagBar();
   showView($('#viewAdmin').hidden ? 'order' : 'admin');
